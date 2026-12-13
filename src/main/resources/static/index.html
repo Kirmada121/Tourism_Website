@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Plan routes through a simulated city, compare shortest and traffic-aware paths, and explore how congestion changes the network.">
+<title>TourRoute | Route Planning Lab</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+<script defer src="real-map.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to main content</a>
+<header class="site-header"><div class="site-inner">
+<a class="brand" href="#planner" aria-label="TourRoute home"><span class="logo" aria-hidden="true">↗</span>TourRoute<span class="brand-dot">.</span></a>
+<nav aria-label="Workspace"><a href="#real-map" data-nav="real-map">Real Map</a><a href="#planner" data-nav="planner">Simulation Lab</a><a href="#roads" data-nav="roads">Traffic studio</a><a href="#signals" data-nav="signals">Signal lab</a></nav>
+<span class="demo"><span></span> Simulation workspace</span>
+</div></header>
+<main id="main" class="shell">
+<section class="intro" aria-labelledby="heading">
+<p class="eyebrow"><span aria-hidden="true">01 /</span> AN INTERACTIVE ROUTING LAB</p>
+<h1 id="heading">The shortest road<br>isn’t always the <em>best route.</em></h1>
+<p>Explore a sample city, adjust congestion, and compare how different routing rules change the path you take.</p>
+</section>
+<div class="global-status" id="global-status" role="status" aria-live="polite" hidden></div>
+
+<section id="real-map" class="view" aria-labelledby="real-map-title" hidden>
+<div class="section-heading"><div><p class="overline">DEHRADUN, UTTARAKHAND</p><h2 id="real-map-title">Real Map</h2><p class="muted">Explore local landmarks and plan a drive on real roads. Separate from the simulation lab.</p></div><span class="map-tag">GOOGLE MAPS PROTOTYPE</span></div>
+<div class="planner-grid">
+<section class="panel controls" aria-labelledby="real-form-title">
+<p class="overline">PLAN A DRIVE</p><h3 id="real-form-title">Pick two landmarks</h3>
+<form id="real-route-form">
+<label for="real-from">Starting point<select id="real-from" required></select></label>
+<label for="real-to">Destination<select id="real-to" required></select></label>
+<button class="primary" id="real-route-submit" type="submit" disabled>Show driving route</button>
+<a class="secondary real-external" id="real-external" target="_blank" rel="noopener noreferrer">Open directions in Google Maps</a>
+</form>
+<dl class="stats real-stats" id="real-stats" hidden><div class="stat"><dt>Distance</dt><dd id="real-distance"></dd></div><div class="stat"><dt>Estimated drive</dt><dd id="real-duration"></dd></div></dl>
+<p class="notice" id="real-route-status" role="status" aria-live="polite"></p>
+</section>
+<section class="panel map-panel" aria-labelledby="real-canvas-title">
+<div class="map-heading"><div><p class="overline">GOOGLE MAPS</p><h3 id="real-canvas-title">Dehradun map</h3></div></div>
+<div id="real-map-canvas" class="real-map-canvas" role="region" aria-label="Interactive Google map of Dehradun" hidden></div>
+<div class="real-key-panel" id="real-key-panel">
+<p class="muted">Open directions in Google Maps without a key, or connect a free Demo Key to draw the route here.</p>
+<form id="maps-key-form">
+<label for="maps-key">Google Maps Demo Key<input id="maps-key" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your Demo Key here"></label>
+<button class="secondary" id="maps-key-submit" type="submit">Load Google Map</button>
+</form>
+<p class="notice"><a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener noreferrer">Get a free Demo Key</a> with a personal Google account. The key isn’t stored by TourRoute or committed to GitHub. Google receives it when the map loads.</p>
+</div>
+<p class="notice real-provider-status" id="real-provider-status" role="status" aria-live="polite"></p>
+</section>
+</div>
+</section>
+
+<section id="planner" class="view" aria-label="Route planner">
+<div class="planner-grid">
+<section class="panel controls" aria-labelledby="plan-title">
+<p class="overline">PLAN A TRIP</p><h2 id="plan-title">Choose your route</h2>
+<p class="muted">Pick two landmarks to get started.</p>
+<form id="route-form">
+<div class="route-fields">
+<label for="source">Starting point<select id="source" required><option value="">Loading landmarks…</option></select></label>
+<button id="swap" class="icon-btn" type="button" aria-label="Swap starting point and destination" title="Swap starting point and destination">⇅</button>
+<label for="destination">Destination<select id="destination" required><option value="">Loading landmarks…</option></select></label>
+</div>
+<label for="mode">Routing mode<select id="mode"><option value="NORMAL">Traffic-aware route</option><option value="EMERGENCY">Distance only (emergency model)</option></select></label>
+<button class="primary" id="route-submit" type="submit" disabled>Find route <span aria-hidden="true">↗</span></button>
+<button class="secondary" id="compare" type="button" disabled>Compare both modes</button>
+</form>
+<p class="notice" id="route-status" role="status" aria-live="polite"></p>
+</section>
+<section class="map-panel panel" aria-labelledby="map-title">
+<div class="map-heading"><div><p class="overline">CITY NETWORK</p><h2 id="map-title">Route schematic</h2></div><span class="map-tag">NOT TO SCALE</span></div>
+<svg id="network" viewBox="0 0 640 350" role="img" aria-label="Schematic of the sample city road network"></svg>
+<div class="map-legend"><span><i class="legend-line"></i>Road</span><span><i class="legend-line traffic"></i>Heavy traffic</span><span><i class="legend-line chosen"></i>Selected route</span></div>
+</section>
+</div>
+<section id="route-results" class="results" aria-label="Calculated routes" aria-live="polite"></section>
+</section>
+
+<section id="roads" class="view" aria-labelledby="roads-title" hidden>
+<div class="section-heading"><div><p class="overline">SIMULATION CONTROLS</p><h2 id="roads-title">Traffic studio</h2><p class="muted">Change a directed road’s congestion or run a simulation step.</p></div><button id="simulate" type="button" class="secondary">Simulate traffic</button></div>
+<section class="panel road-controls">
+<form id="traffic-form"><label for="road-select">Road<select id="road-select" required><option value="">Choose a road</option></select></label><label for="level">Congestion<select id="level"><option value="1">Clear · ×1</option><option value="2">Moderate · ×2</option><option value="3">Heavy · ×3</option></select></label><button class="primary" type="submit">Apply change</button></form>
+<p class="notice" id="traffic-status" role="status" aria-live="polite"></p>
+</section>
+<div class="panel table-wrap"><table><caption>Road network</caption><thead><tr><th scope="col">Road</th><th scope="col">Distance</th><th scope="col">Congestion</th><th scope="col">Routing cost</th></tr></thead><tbody id="road-rows"></tbody></table></div>
+</section>
+
+<section id="signals" class="view" aria-labelledby="signals-title" hidden>
+<div class="section-heading"><div><p class="overline">ALGORITHM DEMO</p><h2 id="signals-title">Signal lab</h2><p class="muted">See how a shared 60-second demo budget is allocated by congestion. This is not a real intersection controller.</p></div><button id="refresh-signals" type="button" class="secondary">Refresh allocations</button></div>
+<p id="signals-status" class="notice" role="status" aria-live="polite"></p>
+<div class="panel table-wrap"><table><caption>Green-time allocation</caption><thead><tr><th scope="col">Road</th><th scope="col">Congestion</th><th scope="col">Green time</th></tr></thead><tbody id="signal-rows"></tbody></table></div>
+</section>
+
+<footer class="footer"><strong>TourRoute.</strong><span>Simulated traffic and distances. Not for real-world navigation.</span><span>DIJKSTRA · JAVA · SPRING BOOT</span></footer>
+</main>
+</body>
+</html>
